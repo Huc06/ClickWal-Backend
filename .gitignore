@@ -1,0 +1,11 @@
+# Dependencies
+node_modules/
+dist/
+
+# Environment
+.env
+.env.local
+
+# Data storage (local persistence)
+data/
+*.log
