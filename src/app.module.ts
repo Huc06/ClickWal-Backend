@@ -5,6 +5,7 @@ import { ProjectsModule } from './modules/projects/projects.module';
 import { DeploymentsModule } from './modules/deployments/deployments.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { PreviewModule } from './modules/preview/preview.module';
+import { SuinsModule } from './modules/suins/suins.module';
 import { StorageModule } from './common/storage/storage.module';
 
 @Module({
@@ -19,6 +20,7 @@ import { StorageModule } from './common/storage/storage.module';
     DeploymentsModule,
     WebhooksModule,
     PreviewModule,
+    SuinsModule,
   ],
 })
 export class AppModule {}

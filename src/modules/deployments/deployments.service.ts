@@ -2,7 +2,7 @@ import { Injectable, Logger, NotFoundException, BadRequestException } from '@nes
 import { StorageService, Deployment } from '@/common/storage/storage.service';
 import { WalrusService } from './services/walrus.service';
 import { BuildService } from './services/build.service';
-import { SuinsService } from './services/suins.service';
+import { SuinsService } from '../suins/suins.service';
 import { PlatformWalletService } from './services/platform-wallet.service';
 import { CreateDeploymentDto } from './dto/create-deployment.dto';
 import * as fs from 'fs';
@@ -134,31 +134,17 @@ export class DeploymentsService {
         completedAt: new Date().toISOString(),
       });
 
-      // Step 3: Attach SuiNS domain if provided
-      if (project.suinsDomain && walrusResult.objectId) {
-        this.logger.log(`Attaching SuiNS domain "${project.suinsDomain}" to object ${walrusResult.objectId}`);
-        try {
-          const suinsResult = await this.suinsService.attachDomain(
-            project.suinsDomain,
-            walrusResult.objectId,
-            project.network || 'testnet'
-          );
-          
-          if (suinsResult.success) {
-            this.logger.log(`✅ SuiNS domain attached! Transaction: ${suinsResult.transactionDigest}`);
-          } else {
-            this.logger.warn(`⚠️ Failed to attach SuiNS domain: ${suinsResult.error}`);
-          }
-        } catch (error) {
-          this.logger.error(`Error attaching SuiNS domain: ${error.message}`);
-          // Don't fail deployment if SuiNS attachment fails
-        }
-      }
+      // Step 3: (Optional) auto-attach SuiNS domain
+      // NOTE: Actual on-chain SuiNS linking is not implemented automatically.
+      // The user should link the domain to the Walrus site on suins.io using
+      // the Walrus site object ID. We only store suinsDomain on the project
+      // when the user explicitly attaches it via the SuiNS API/FE flow.
 
       // Update project with latest deployment info
       await this.storage.updateProject(project.id, {
         walrusBlobId: walrusResult.blobId,
         walrusSiteUrl: walrusResult.url,
+        walrusObjectId: walrusResult.objectId, // Save Sui object ID for SuiNS attachment
         walrusManifest: walrusResult.manifest,
       });
 

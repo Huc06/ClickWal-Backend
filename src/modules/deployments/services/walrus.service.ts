@@ -21,17 +21,11 @@ interface WalrusSiteDeployResult {
 export class WalrusService {
   private readonly logger = new Logger(WalrusService.name);
   private readonly network: string;
-  private readonly useApiFallback: boolean;
 
   constructor(private configService: ConfigService) {
     const network = this.configService.get('SUI_NETWORK');
     this.network = (network === 'mainnet' || network === 'testnet') ? network : 'testnet';
-    
-    // Allow disabling API fallback via env (default: true for backward compatibility)
-    // Set WALRUS_USE_API_FALLBACK=false to enforce CLI-only deployment
-    // Note: Docker-based deployment is another option but not implemented yet
-    this.useApiFallback = this.configService.get('WALRUS_USE_API_FALLBACK') !== 'false';
-    
+
     // Check CLI availability on startup (non-blocking, just log)
     this.checkCliAvailability().catch(() => {
       // Ignore errors during startup check
@@ -118,48 +112,9 @@ export class WalrusService {
       return result;
     } catch (builderError) {
       this.logger.warn(`Site builder deploy failed: ${builderError.message}`);
-      
-      // Fallback to direct Walrus API (if enabled)
-      // Set WALRUS_USE_API_FALLBACK=false to enforce CLI-only deployment
-      // Note: Docker-based deployment is another option but not implemented yet
-      if (!this.useApiFallback) {
-        const isInsufficientSui = builderError.name === 'InsufficientSuiBalanceError' ||
-          builderError.message?.includes('insufficient balance') ||
-          builderError.message?.includes('could not find SUI coins');
 
-        let errorMessage = 'Deployment failed: site-builder CLI error. ';
-        
-        if (isInsufficientSui) {
-          errorMessage +=
-            `The backend wallet on ${targetNetwork} has insufficient SUI. ` +
-            `Please fund the wallet (check SUI_PRIVATE_KEY or ~/.sui/sui_config/client.yaml) ` +
-            `or use the SUI cost estimation feature before deploying. ` +
-            `Alternatively, enable API fallback by setting WALRUS_USE_API_FALLBACK=true.`;
-        } else {
-          errorMessage +=
-            `Fix the CLI issue (e.g., insufficient SUI, wrong network config, missing site-builder) ` +
-            `or enable API fallback by setting WALRUS_USE_API_FALLBACK=true.`;
-        }
-
-        this.logger.error(errorMessage);
-        const enhancedError = new Error(errorMessage);
-        enhancedError.name = builderError.name || 'DeploymentError';
-        throw enhancedError;
-      }
-      
-      this.logger.log('Falling back to direct Walrus Publisher API...');
-      try {
-        const result = await this.deployWithWalrusAPI(
-          outputPath,
-          siteName,
-          targetNetwork,
-          epochs,
-        );
-        return result;
-      } catch (apiError) {
-        this.logger.error(`Walrus API deploy failed: ${apiError.message}`);
-        throw new Error(`All deploy methods failed. Last error: ${apiError.message}`);
-      }
+      // No API fallback: surface the original (already enhanced) error from site-builder path
+      throw builderError;
     }
   }
 

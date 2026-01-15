@@ -42,6 +42,7 @@ export interface Project {
   epochs?: number;
   walrusBlobId?: string;
   walrusSiteUrl?: string;
+  walrusObjectId?: string; // Sui object ID of the Walrus site (0x...)
   walrusManifest?: Record<string, { blob_id: string; content_type: string }>; // Path -> Blob mapping
   suinsDomain?: string;
   createdAt: string;
