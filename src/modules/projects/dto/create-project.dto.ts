@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNotEmpty } from 'class-validator';
+import { IsString, IsOptional, IsNotEmpty, IsInt, Min, Max } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateProjectDto {
@@ -46,6 +46,27 @@ export class CreateProjectDto {
   @IsString()
   @IsOptional()
   installCommand?: string;
+
+  @ApiProperty({ example: 'testnet', enum: ['testnet', 'mainnet'], required: false })
+  @IsString()
+  @IsOptional()
+  network?: 'testnet' | 'mainnet';
+
+  @ApiProperty({ example: 'myproject.sui', required: false })
+  @IsString()
+  @IsOptional()
+  suinsDomain?: string;
+
+  @ApiProperty({
+    example: 30,
+    required: false,
+    description: 'Walrus storage duration in epochs (1-53). Smaller values reduce cost.',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(53)
+  @IsOptional()
+  epochs?: number;
 }
 
 

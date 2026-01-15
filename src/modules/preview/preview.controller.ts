@@ -37,6 +37,7 @@ export class PreviewController {
       aggregator: {
         local: aggregatorStatus,
         testnet: 'https://aggregator.walrus-testnet.walrus.space',
+        mainnet: 'https://aggregator.walrus-mainnet.walrus.space',
       },
       storage: this.storage.getStats(),
       endpoints: {
@@ -73,7 +74,9 @@ export class PreviewController {
       preview: {
         local: subdomain ? `http://${subdomain}.localhost:3000` : null,
         walrus: project.walrusSiteUrl || (subdomain ? `https://${subdomain}.walrus.site` : null),
+        suins: project.suinsDomain ? `https://${project.suinsDomain}` : null,
         backend: blobId ? `http://localhost:3001/api/preview/site/${project.slug}` : null,
+        network: project.network || 'testnet',
       },
       instructions: `
 To preview your site:
@@ -89,6 +92,85 @@ Option 2: site-builder serve (requires setup)
   }
 
   /**
+   * Debug Walrus preview (testnet vs mainnet) for a project
+   */
+  @Get('debug/:slug')
+  @ApiOperation({ summary: 'Debug Walrus preview for a project' })
+  async debugPreview(@Param('slug') slug: string) {
+    const project = await this.storage.findProjectBySlug(slug);
+
+    if (!project) {
+      return { error: 'Project not found' };
+    }
+
+    if (!project.walrusBlobId) {
+      return {
+        error: 'Project not deployed yet',
+        project: {
+          id: project.id,
+          name: project.name,
+          slug: project.slug,
+          network: project.network || 'testnet',
+        },
+      };
+    }
+
+    const blobId = project.walrusBlobId;
+
+    const testnetUrl =
+      process.env.WALRUS_AGGREGATOR_URL ||
+      'https://aggregator.walrus-testnet.walrus.space';
+
+    const mainnetUrl =
+      process.env.WALRUS_AGGREGATOR_URL_MAINNET ||
+      'https://aggregator.walrus-mainnet.walrus.space';
+
+    // Lazy import axios (as used elsewhere in this controller)
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const axios = require('axios');
+
+    const check = async (baseUrl: string) => {
+      const url = `${baseUrl}/v1/blobs/${blobId}`;
+      try {
+        const response = await axios.get(url, { timeout: 5000 });
+        return {
+          ok: true,
+          status: response.status,
+          url,
+        };
+      } catch (error) {
+        return {
+          ok: false,
+          status: error.response?.status ?? 0,
+          url,
+          error: error.message,
+        };
+      }
+    };
+
+    const [testnet, mainnet] = await Promise.all([
+      check(testnetUrl),
+      check(mainnetUrl),
+    ]);
+
+    return {
+      project: {
+        id: project.id,
+        name: project.name,
+        slug: project.slug,
+        network: project.network || 'testnet',
+        suinsDomain: project.suinsDomain,
+        walrusBlobId: project.walrusBlobId,
+        walrusSiteUrl: project.walrusSiteUrl,
+      },
+      preview: {
+        testnet,
+        mainnet,
+      },
+    };
+  }
+
+  /**
    * Fetch blob content directly
    */
   @Get('blob/:blobId')
@@ -96,10 +178,11 @@ Option 2: site-builder serve (requires setup)
   async previewBlob(
     @Param('blobId') blobId: string,
     @Query('type') type: string,
+    @Query('network') network: 'testnet' | 'mainnet',
     @Res() res: Response,
   ) {
     try {
-      const content = await this.previewService.fetchBlob(blobId);
+      const content = await this.previewService.fetchBlob(blobId, network);
       const contentType = type || 'text/html; charset=utf-8';
 
       res.setHeader('Content-Type', contentType);
@@ -165,8 +248,8 @@ Option 2: site-builder serve (requires setup)
         blobId = project.walrusManifest[path].blob_id;
       }
 
-      // Fetch blob content
-      let content = await this.previewService.fetchBlob(blobId);
+      // Fetch blob content (use project's network if available)
+      let content = await this.previewService.fetchBlob(blobId, project.network);
       const contentType = project.walrusManifest?.[path]?.content_type || 
                           this.previewService.getContentType(path);
 

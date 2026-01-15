@@ -19,6 +19,7 @@ export interface User {
   username: string;
   email?: string;
   avatarUrl?: string;
+  githubAccessToken?: string;
   walletAddress?: string;
   createdAt: string;
 }
@@ -36,10 +37,13 @@ export interface Project {
   buildCommand: string;
   outputDir: string;
   installCommand: string;
+  network?: 'testnet' | 'mainnet';
+   // Walrus storage duration in epochs (max 53)
+  epochs?: number;
   walrusBlobId?: string;
   walrusSiteUrl?: string;
   walrusManifest?: Record<string, { blob_id: string; content_type: string }>; // Path -> Blob mapping
-  suinsName?: string;
+  suinsDomain?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -57,6 +61,10 @@ export interface Deployment {
   walrusBlobId?: string;
   walrusUrl?: string;
   errorMessage?: string;
+  deploymentMode?: 'test' | 'real';
+  userWalletAddress?: string;
+  // Walrus storage duration in epochs (max 53)
+  epochs?: number;
   createdAt: string;
   completedAt?: string;
 }

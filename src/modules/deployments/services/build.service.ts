@@ -87,14 +87,21 @@ export class BuildService {
         logs,
         error: error.message,
       };
-
-    } finally {
-      // Cleanup: Remove build directory after some delay
-      // In production, you'd want better cleanup strategies
-      setTimeout(() => {
-        this.cleanup(projectDir);
-      }, 60000); // Cleanup after 1 minute
     }
+    // Note: Cleanup is handled by DeploymentsService after deployment completes
+    // to avoid deleting the directory while site-builder is still running
+  }
+
+  /**
+   * Manually cleanup a build directory
+   * Called by DeploymentsService after deployment completes
+   */
+  cleanupBuildDirectory(outputPath: string): void {
+    // Extract the build directory from outputPath
+    // outputPath is like: /tmp/clickwal-builds/1234567890/dist
+    // We want to cleanup: /tmp/clickwal-builds/1234567890
+    const buildDir = path.dirname(outputPath);
+    this.cleanup(buildDir);
   }
 
   private async cloneRepo(repoUrl: string, branch: string, targetDir: string): Promise<void> {

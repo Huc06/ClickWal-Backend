@@ -77,13 +77,25 @@ GITHUB_CLIENT_ID=xxx
 GITHUB_CLIENT_SECRET=xxx
 GITHUB_CALLBACK_URL=http://localhost:3001/api/auth/github/callback
 
-# Walrus (optional - has defaults)
+# Walrus Testnet (optional - has defaults)
 WALRUS_PUBLISHER_URL=https://publisher.walrus-testnet.walrus.space
 WALRUS_AGGREGATOR_URL=https://aggregator.walrus-testnet.walrus.space
 WALRUS_LOCAL_AGGREGATOR_URL=http://127.0.0.1:31415  # For local testing
 
-# Sui Network
+# Walrus Mainnet (optional - for mainnet deployments)
+WALRUS_PUBLISHER_URL_MAINNET=https://publisher.walrus-mainnet.walrus.space
+WALRUS_AGGREGATOR_URL_MAINNET=https://aggregator.walrus-mainnet.walrus.space
+
+# Sui Network (default network for site-builder)
 SUI_NETWORK=testnet
+
+# Sui Private Key (required for deployments and SuiNS domain attachment)
+# Platform wallet sẽ được sử dụng để pay gas fees (SUI) và storage fees (WAL)
+# site-builder sẽ tự động sử dụng wallet này để sign transactions
+SUI_PRIVATE_KEY=your_private_key_here
+
+# Note: Nếu không set SUI_PRIVATE_KEY, site-builder sẽ sử dụng Sui CLI config
+# (~/.sui/sui_config/sui.keystore) nếu có
 
 # Frontend URL
 FRONTEND_URL=http://localhost:5175
@@ -208,6 +220,12 @@ WALRUS_LOCAL_AGGREGATOR_URL=http://127.0.0.1:31415
 
 # Or force testnet
 WALRUS_AGGREGATOR_URL=https://aggregator.walrus-testnet.walrus.space
+
+# For mainnet deployments
+SUI_NETWORK=mainnet
+WALRUS_AGGREGATOR_URL_MAINNET=https://aggregator.walrus-mainnet.walrus.space
+WALRUS_PUBLISHER_URL_MAINNET=https://publisher.walrus-mainnet.walrus.space
+SUI_PRIVATE_KEY=your_mainnet_private_key
 ```
 
 ## Data Flow

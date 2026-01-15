@@ -29,6 +29,7 @@ export class AuthService {
         username,
         email: emails?.[0]?.value,
         avatarUrl: photos?.[0]?.value,
+        githubAccessToken: accessToken,
       });
     } else {
       // Create new user
@@ -37,6 +38,7 @@ export class AuthService {
         username,
         email: emails?.[0]?.value,
         avatarUrl: photos?.[0]?.value,
+        githubAccessToken: accessToken,
       });
     }
 

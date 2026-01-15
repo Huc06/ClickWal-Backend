@@ -36,6 +36,9 @@ export class ProjectsService {
       buildCommand: dto.buildCommand || 'npm run build',
       outputDir: dto.outputDir || 'dist',
       installCommand: dto.installCommand || 'npm install',
+      network: dto.network || 'testnet',
+      suinsDomain: dto.suinsDomain,
+      epochs: dto.epochs, // Optional; Walrus will default if undefined
     });
 
     this.logger.log(`✅ Project created: ${project.id}`);

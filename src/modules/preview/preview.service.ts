@@ -18,20 +18,35 @@ export class PreviewService {
   }
 
   /**
-   * Fetch blob content from Walrus aggregator
-   * Uses caching and fallback strategy (local → testnet)
+   * Get aggregator URL for a specific network
    */
-  async fetchBlob(blobId: string): Promise<Buffer> {
+  private getAggregatorUrl(network?: 'testnet' | 'mainnet'): string {
+    if (network === 'mainnet') {
+      return this.configService.get('WALRUS_AGGREGATOR_URL_MAINNET') ||
+             'https://aggregator.walrus-mainnet.walrus.space';
+    }
+    
+    // Default to testnet or configured URL
+    return this.aggregatorUrl;
+  }
+
+  /**
+   * Fetch blob content from Walrus aggregator
+   * Uses caching and fallback strategy (local → testnet → mainnet)
+   */
+  async fetchBlob(blobId: string, network?: 'testnet' | 'mainnet'): Promise<Buffer> {
     // Check cache first
-    if (this.blobCache.has(blobId)) {
-      return this.blobCache.get(blobId)!;
+    const cacheKey = `${blobId}:${network || 'default'}`;
+    if (this.blobCache.has(cacheKey)) {
+      return this.blobCache.get(cacheKey)!;
     }
 
-    this.logger.log(`Fetching blob: ${blobId} from ${this.aggregatorUrl}`);
+    const aggregatorUrl = this.getAggregatorUrl(network);
+    this.logger.log(`Fetching blob: ${blobId} from ${aggregatorUrl} (network: ${network || 'default'})`);
 
     try {
       const response = await axios.get(
-        `${this.aggregatorUrl}/v1/blobs/${blobId}`,
+        `${aggregatorUrl}/v1/blobs/${blobId}`,
         {
           responseType: 'arraybuffer',
           timeout: 30000,
@@ -42,29 +57,48 @@ export class PreviewService {
       
       // Cache (limit: 100 blobs)
       if (this.blobCache.size < 100) {
-        this.blobCache.set(blobId, buffer);
+        this.blobCache.set(cacheKey, buffer);
       }
 
       this.logger.log(`✅ Fetched blob ${blobId} (${buffer.length} bytes)`);
       return buffer;
     } catch (error) {
-      this.logger.error(`Failed to fetch blob ${blobId}: ${error.message}`);
+      this.logger.error(`Failed to fetch blob ${blobId} from ${aggregatorUrl}: ${error.message}`);
       
-      // Fallback to testnet if using local
-      if (this.aggregatorUrl.includes('127.0.0.1') || this.aggregatorUrl.includes('localhost')) {
+      // Fallback strategy: local → testnet → mainnet
+      if (aggregatorUrl.includes('127.0.0.1') || aggregatorUrl.includes('localhost')) {
+        // Try testnet first
         this.logger.log(`Trying testnet aggregator as fallback...`);
         try {
-          const fallbackUrl = 'https://aggregator.walrus-testnet.walrus.space';
+          const testnetUrl = 'https://aggregator.walrus-testnet.walrus.space';
           const response = await axios.get(
-            `${fallbackUrl}/v1/blobs/${blobId}`,
+            `${testnetUrl}/v1/blobs/${blobId}`,
             {
               responseType: 'arraybuffer',
               timeout: 30000,
             }
           );
           return Buffer.from(response.data);
-        } catch (fallbackError) {
-          this.logger.error(`Fallback also failed: ${fallbackError.message}`);
+        } catch (testnetError) {
+          this.logger.warn(`Testnet fallback failed: ${testnetError.message}`);
+          
+          // Try mainnet as last resort
+          if (network !== 'mainnet') {
+            this.logger.log(`Trying mainnet aggregator as fallback...`);
+            try {
+              const mainnetUrl = this.getAggregatorUrl('mainnet');
+              const response = await axios.get(
+                `${mainnetUrl}/v1/blobs/${blobId}`,
+                {
+                  responseType: 'arraybuffer',
+                  timeout: 30000,
+                }
+              );
+              return Buffer.from(response.data);
+            } catch (mainnetError) {
+              this.logger.error(`Mainnet fallback also failed: ${mainnetError.message}`);
+            }
+          }
         }
       }
       
