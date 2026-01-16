@@ -19,6 +19,7 @@ export interface User {
   username: string;
   email?: string;
   avatarUrl?: string;
+  githubAccessToken?: string;
   walletAddress?: string;
   createdAt: string;
 }
@@ -36,10 +37,15 @@ export interface Project {
   buildCommand: string;
   outputDir: string;
   installCommand: string;
+  network?: 'testnet' | 'mainnet';
+  // Walrus storage duration in epochs (max 53)
+  epochs?: number;
   walrusBlobId?: string;
   walrusSiteUrl?: string;
+  walrusObjectId?: string; // Sui object ID of the Walrus site (0x...)
   walrusManifest?: Record<string, { blob_id: string; content_type: string }>; // Path -> Blob mapping
-  suinsName?: string;
+  suinsName?: string; // Deprecated, use suinsDomain
+  suinsDomain?: string;
   isPrivate?: boolean;        // If true, files are Seal-encrypted
   sealSiteId?: string;        // Sui object ID of Site (for Seal access control)
   createdAt: string;
@@ -59,6 +65,10 @@ export interface Deployment {
   walrusBlobId?: string;
   walrusUrl?: string;
   errorMessage?: string;
+  deploymentMode?: 'test' | 'real';
+  userWalletAddress?: string;
+  // Walrus storage duration in epochs (max 53)
+  epochs?: number;
   createdAt: string;
   completedAt?: string;
 }
