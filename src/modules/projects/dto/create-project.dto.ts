@@ -46,7 +46,8 @@ export class CreateProjectDto {
   @IsString()
   @IsOptional()
   installCommand?: string;
+
+  @ApiProperty({ example: false, required: false })
+  @IsOptional()
+  isPrivate?: boolean;
 }
-
-
-

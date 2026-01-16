@@ -6,6 +6,7 @@ import { DeploymentsModule } from './modules/deployments/deployments.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { PreviewModule } from './modules/preview/preview.module';
 import { StorageModule } from './common/storage/storage.module';
+import { SealModule } from './modules/seal/seal.module';
 
 @Module({
   imports: [
@@ -19,6 +20,8 @@ import { StorageModule } from './common/storage/storage.module';
     DeploymentsModule,
     WebhooksModule,
     PreviewModule,
+    SealModule,
   ],
 })
-export class AppModule {}
+export class AppModule { }
+
