@@ -100,8 +100,9 @@ export class StorageService implements OnModuleInit {
     this.aggregatorUrl = this.configService.get('WALRUS_AGGREGATOR_URL') ||
       'https://aggregator.walrus-testnet.walrus.space';
 
-    // Data file path: Backend/data/storage.json
-    const dataDir = path.join(process.cwd(), 'data');
+    // ✅ FIX: Data file path OUTSIDE project to avoid watch mode reload
+    // Store in parent directory to prevent webpack from watching it
+    const dataDir = path.join(process.cwd(), '..', 'clickwal-data');
     this.dataFilePath = path.join(dataDir, 'storage.json');
 
     // Ensure data directory exists

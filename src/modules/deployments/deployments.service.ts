@@ -98,12 +98,20 @@ export class DeploymentsService {
       }
 
       // Step 1: Clone and build
+      // Get user's GitHub token for private repos
+      const user = await this.storage.findUserById(deployment.userId);
+      const githubToken = user?.githubAccessToken;
+
+      if (githubToken) {
+        this.logger.log('🔑 Using GitHub token for authentication');
+      }
+
       buildResult = await this.buildService.build({
         repoUrl: project.repoUrl,
         branch: deployment.branch,
-        installCommand: project.installCommand,
         buildCommand: project.buildCommand,
         outputDir: project.outputDir,
+        githubToken,
       });
 
       // Update build logs

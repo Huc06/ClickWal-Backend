@@ -10,9 +10,9 @@ const execAsync = promisify(exec);
 interface BuildConfig {
   repoUrl: string;
   branch: string;
-  installCommand: string;
   buildCommand: string;
   outputDir: string;
+  githubToken?: string;
 }
 
 interface BuildResult {
@@ -45,12 +45,17 @@ export class BuildService {
 
       // Step 1: Clone repository
       logs += `[${new Date().toISOString()}] Cloning repository...\n`;
-      await this.cloneRepo(config.repoUrl, config.branch, projectDir);
+      await this.cloneRepo(config.repoUrl, config.branch, projectDir, config.githubToken);
       logs += `[${new Date().toISOString()}] Repository cloned successfully\n`;
 
-      // Step 2: Install dependencies
+      // Step 2: Detect package manager and install dependencies
+      logs += `[${new Date().toISOString()}] Detecting package manager...\n`;
+      const packageManager = await this.detectPackageManager(projectDir);
+      logs += `[${new Date().toISOString()}] Using ${packageManager}\n`;
+
       logs += `[${new Date().toISOString()}] Installing dependencies...\n`;
-      const installResult = await this.runCommand(config.installCommand, projectDir);
+      const installCmd = this.getInstallCommand(packageManager);
+      const installResult = await this.runCommand(installCmd, projectDir);
       logs += installResult.stdout + '\n';
       if (installResult.stderr) logs += installResult.stderr + '\n';
       logs += `[${new Date().toISOString()}] Dependencies installed\n`;
@@ -104,9 +109,54 @@ export class BuildService {
     this.cleanup(buildDir);
   }
 
-  private async cloneRepo(repoUrl: string, branch: string, targetDir: string): Promise<void> {
-    const command = `git clone --depth 1 --branch ${branch} ${repoUrl} ${targetDir}`;
-    await execAsync(command);
+  /**
+   * Detect package manager by checking for lock files
+   */
+  private async detectPackageManager(projectDir: string): Promise<'pnpm' | 'yarn' | 'npm'> {
+    // Check for lock files in order of preference
+    if (fs.existsSync(path.join(projectDir, 'pnpm-lock.yaml'))) {
+      return 'pnpm';
+    }
+    if (fs.existsSync(path.join(projectDir, 'yarn.lock'))) {
+      return 'yarn';
+    }
+    // Default to npm (package-lock.json or no lock file)
+    return 'npm';
+  }
+
+  /**
+   * Get install command for package manager
+   */
+  private getInstallCommand(packageManager: 'pnpm' | 'yarn' | 'npm'): string {
+    switch (packageManager) {
+      case 'pnpm':
+        return 'pnpm install --frozen-lockfile';
+      case 'yarn':
+        return 'yarn install --frozen-lockfile';
+      case 'npm':
+      default:
+        return 'npm ci || npm install';
+    }
+  }
+
+  private async cloneRepo(repoUrl: string, branch: string, targetDir: string, githubToken?: string): Promise<void> {
+    let authenticatedUrl = repoUrl;
+
+    // If GitHub token is provided and URL is GitHub, inject token for authentication
+    if (githubToken && repoUrl.includes('github.com')) {
+      // Convert https://github.com/owner/repo to https://TOKEN@github.com/owner/repo
+      authenticatedUrl = repoUrl.replace('https://github.com/', `https://${githubToken}@github.com/`);
+    }
+
+    const command = `git clone --depth 1 --branch ${branch} ${authenticatedUrl} ${targetDir}`;
+
+    try {
+      await execAsync(command);
+    } catch (error) {
+      // Don't expose token in error messages
+      const sanitizedError = error.message.replace(githubToken || '', '***TOKEN***');
+      throw new Error(sanitizedError);
+    }
   }
 
   private async runCommand(command: string, cwd: string): Promise<{ stdout: string; stderr: string }> {

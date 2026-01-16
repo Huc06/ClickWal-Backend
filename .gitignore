@@ -9,3 +9,6 @@ dist/
 # Data storage (local persistence)
 data/
 *.log
+
+# Data storage (moved outside project to avoid watch reload)
+../clickwal-data/
