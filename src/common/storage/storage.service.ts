@@ -38,13 +38,15 @@ export interface Project {
   outputDir: string;
   installCommand: string;
   network?: 'testnet' | 'mainnet';
-   // Walrus storage duration in epochs (max 53)
+  // Walrus storage duration in epochs (max 53)
   epochs?: number;
   walrusBlobId?: string;
   walrusSiteUrl?: string;
   walrusObjectId?: string; // Sui object ID of the Walrus site (0x...)
   walrusManifest?: Record<string, { blob_id: string; content_type: string }>; // Path -> Blob mapping
   suinsDomain?: string;
+  isPrivate?: boolean;        // If true, files are Seal-encrypted
+  sealSiteId?: string;        // Sui object ID of Site (for Seal access control)
   createdAt: string;
   updatedAt: string;
 }
@@ -82,12 +84,12 @@ export class StorageService implements OnModuleInit {
   private readonly publisherUrl: string;
   private readonly aggregatorUrl: string;
   private readonly dataFilePath: string;
-  
+
   // In-memory cache (for MVP - will sync with Walrus)
   private users: Map<string, User> = new Map();
   private projects: Map<string, Project> = new Map();
   private deployments: Map<string, Deployment> = new Map();
-  
+
   // Index: githubId -> userId
   private githubIndex: Map<string, string> = new Map();
 
@@ -96,11 +98,11 @@ export class StorageService implements OnModuleInit {
       'https://publisher.walrus-testnet.walrus.space';
     this.aggregatorUrl = this.configService.get('WALRUS_AGGREGATOR_URL') ||
       'https://aggregator.walrus-testnet.walrus.space';
-    
+
     // Data file path: Backend/data/storage.json
     const dataDir = path.join(process.cwd(), 'data');
     this.dataFilePath = path.join(dataDir, 'storage.json');
-    
+
     // Ensure data directory exists
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
@@ -185,10 +187,10 @@ export class StorageService implements OnModuleInit {
       id: this.generateId(),
       createdAt: new Date().toISOString(),
     };
-    
+
     this.users.set(user.id, user);
     this.githubIndex.set(user.githubId, user.id);
-    
+
     await this.saveToFile();
     this.logger.log(`Created user: ${user.username}`);
     return user;
@@ -207,7 +209,7 @@ export class StorageService implements OnModuleInit {
   async updateUser(id: string, data: Partial<User>): Promise<User | null> {
     const user = this.users.get(id);
     if (!user) return null;
-    
+
     const updated = { ...user, ...data };
     this.users.set(id, updated);
     await this.saveToFile();
@@ -223,7 +225,7 @@ export class StorageService implements OnModuleInit {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    
+
     this.projects.set(project.id, project);
     await this.saveToFile();
     this.logger.log(`Created project: ${project.name}`);
@@ -247,11 +249,11 @@ export class StorageService implements OnModuleInit {
   async updateProject(id: string, data: Partial<Project>): Promise<Project | null> {
     const project = this.projects.get(id);
     if (!project) return null;
-    
-    const updated = { 
-      ...project, 
-      ...data, 
-      updatedAt: new Date().toISOString() 
+
+    const updated = {
+      ...project,
+      ...data,
+      updatedAt: new Date().toISOString()
     };
     this.projects.set(id, updated);
     await this.saveToFile();
@@ -263,9 +265,9 @@ export class StorageService implements OnModuleInit {
     const deploymentIds = Array.from(this.deployments.values())
       .filter(d => d.projectId === id)
       .map(d => d.id);
-    
+
     deploymentIds.forEach(did => this.deployments.delete(did));
-    
+
     const deleted = this.projects.delete(id);
     await this.saveToFile();
     return deleted;
@@ -279,7 +281,7 @@ export class StorageService implements OnModuleInit {
       id: this.generateId(),
       createdAt: new Date().toISOString(),
     };
-    
+
     this.deployments.set(deployment.id, deployment);
     await this.saveToFile();
     this.logger.log(`Created deployment: ${deployment.id}`);
@@ -299,7 +301,7 @@ export class StorageService implements OnModuleInit {
   async updateDeployment(id: string, data: Partial<Deployment>): Promise<Deployment | null> {
     const deployment = this.deployments.get(id);
     if (!deployment) return null;
-    
+
     const updated = { ...deployment, ...data };
     this.deployments.set(id, updated);
     await this.saveToFile();
@@ -347,11 +349,11 @@ export class StorageService implements OnModuleInit {
       );
 
       const userData: UserData = JSON.parse(response.data);
-      
+
       // Restore to memory
       this.users.set(userData.user.id, userData.user);
       this.githubIndex.set(userData.user.githubId, userData.user.id);
-      
+
       userData.projects.forEach(p => this.projects.set(p.id, p));
       userData.deployments.forEach(d => this.deployments.set(d.id, d));
 

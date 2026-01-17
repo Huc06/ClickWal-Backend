@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException, BadRequestException } from '@nes
 import { StorageService, Deployment } from '@/common/storage/storage.service';
 import { WalrusService } from './services/walrus.service';
 import { BuildService } from './services/build.service';
+import { SealService } from '../seal/seal.service';
 import { SuinsService } from '../suins/suins.service';
 import { PlatformWalletService } from './services/platform-wallet.service';
 import { CreateDeploymentDto } from './dto/create-deployment.dto';
@@ -16,9 +17,10 @@ export class DeploymentsService {
     private storage: StorageService,
     private walrusService: WalrusService,
     private buildService: BuildService,
+    private sealService: SealService,
     private suinsService: SuinsService,
     private platformWallet: PlatformWalletService,
-  ) {}
+  ) { }
 
   async create(userId: string, dto: CreateDeploymentDto) {
     // Verify project exists and belongs to user
@@ -105,15 +107,42 @@ export class DeploymentsService {
       });
 
       // Update build logs
-      await this.storage.updateDeployment(deploymentId, { 
-        buildLogs: buildResult.logs 
+      await this.storage.updateDeployment(deploymentId, {
+        buildLogs: buildResult.logs
       });
 
       if (!buildResult.success) {
         throw new Error(buildResult.error || 'Build failed');
       }
 
-      // Step 2: Deploy to Walrus Sites
+      // Step 2: Handle private deployment (Seal encryption)
+      if (project.isPrivate) {
+        this.logger.log('🔐 Private deployment - Creating Seal Site object...');
+
+        // Create Site object on-chain for access control
+        const siteObjectId = await this.sealService.createSiteOnChain(
+          project.name,
+          '', // blob_id will be updated after Walrus deploy
+          deployment.userId,
+        );
+
+        this.logger.log(`✅ Site object created: ${siteObjectId}`);
+
+        // Encrypt all files
+        this.logger.log('🔐 Encrypting files with Seal...');
+        await this.sealService.encryptDirectory(
+          buildResult.outputPath,
+          siteObjectId,
+        );
+        this.logger.log('✅ Files encrypted');
+
+        // Save siteObjectId to project
+        await this.storage.updateProject(project.id, {
+          sealSiteId: siteObjectId,
+        });
+      }
+
+      // Step 3: Deploy to Walrus Sites
       await this.updateStatus(deploymentId, 'DEPLOYING');
 
       const walrusResult = await this.walrusService.deploy(
@@ -177,7 +206,7 @@ export class DeploymentsService {
 
   async findAll(userId: string, projectId?: string) {
     const deployments = await this.storage.findDeploymentsByUserId(userId, projectId);
-    
+
     // Add project info
     const deploymentsWithProject = await Promise.all(
       deployments.map(async (deployment) => {

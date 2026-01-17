@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNotEmpty, IsInt, Min, Max } from 'class-validator';
+import { IsString, IsOptional, IsNotEmpty, IsInt, Min, Max, IsBoolean } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateProjectDto {
@@ -67,6 +67,15 @@ export class CreateProjectDto {
   @Max(53)
   @IsOptional()
   epochs?: number;
+
+  @ApiProperty({
+    example: false,
+    required: false,
+    description: 'If true, files will be Seal-encrypted for private access.',
+  })
+  @IsBoolean()
+  @IsOptional()
+  isPrivate?: boolean;
 }
 
 

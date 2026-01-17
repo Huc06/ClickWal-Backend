@@ -6,6 +6,7 @@ import { DeploymentsModule } from './modules/deployments/deployments.module';
 import { WebhooksModule } from './modules/webhooks/webhooks.module';
 import { PreviewModule } from './modules/preview/preview.module';
 import { SuinsModule } from './modules/suins/suins.module';
+import { SealModule } from './modules/seal/seal.module';
 import { StorageModule } from './common/storage/storage.module';
 
 @Module({
@@ -15,6 +16,7 @@ import { StorageModule } from './common/storage/storage.module';
       envFilePath: '.env',
     }),
     StorageModule,
+    SealModule,
     AuthModule.forRoot(),
     ProjectsModule,
     DeploymentsModule,
@@ -23,4 +25,4 @@ import { StorageModule } from './common/storage/storage.module';
     SuinsModule,
   ],
 })
-export class AppModule {}
+export class AppModule { }

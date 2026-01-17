@@ -7,7 +7,7 @@ import { UpdateProjectDto } from './dto/update-project.dto';
 export class ProjectsService {
   private readonly logger = new Logger(ProjectsService.name);
 
-  constructor(private storage: StorageService) {}
+  constructor(private storage: StorageService) { }
 
   async create(userId: string, dto: CreateProjectDto) {
     this.logger.log(`Creating project for user: ${userId}`);
@@ -39,6 +39,7 @@ export class ProjectsService {
       network: dto.network || 'testnet',
       suinsDomain: dto.suinsDomain,
       epochs: dto.epochs, // Optional; Walrus will default if undefined
+      isPrivate: dto.isPrivate || false, // Seal encryption flag
     });
 
     this.logger.log(`✅ Project created: ${project.id}`);
@@ -47,7 +48,7 @@ export class ProjectsService {
 
   async findAll(userId: string) {
     const projects = await this.storage.findProjectsByUserId(userId);
-    
+
     // Add deployment count for each project
     const projectsWithCount = await Promise.all(
       projects.map(async (project) => {

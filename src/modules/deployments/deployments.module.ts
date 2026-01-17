@@ -5,11 +5,13 @@ import { WalrusService } from './services/walrus.service';
 import { BuildService } from './services/build.service';
 import { PlatformWalletService } from './services/platform-wallet.service';
 import { SuinsModule } from '../suins/suins.module';
+import { SealModule } from '../seal/seal.module';
 
 @Module({
-  imports: [SuinsModule],
+  imports: [SuinsModule, SealModule],
   controllers: [DeploymentsController],
   providers: [DeploymentsService, WalrusService, BuildService, PlatformWalletService],
   exports: [DeploymentsService],
 })
-export class DeploymentsModule {}
+export class DeploymentsModule { }
+
